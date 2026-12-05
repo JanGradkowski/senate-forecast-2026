@@ -5,9 +5,9 @@ percentages. The model's two candidates in each race (data/external/races_2026.c
 name, and the two-party margin is computed from their votes on the same scale the model forecast:
 non-Republican share minus Republican share, in points, other candidates excluded.
 
-A race the page does not settle yet (Alaska's ranked-choice tabulation, for instance) can be filled
-from ASSUMED. That gives a winner but no margin, and it is labelled as an assumption everywhere it is
-shown.
+A race the page does not settle yet can be filled from `assumed` (by default ASSUMED). That gives a winner
+but no margin, and it is labelled as an assumption everywhere it is shown. Until 5 December 2026 that was
+Alaska's ranked-choice count; it is now final, so nothing is assumed.
 """
 
 from __future__ import annotations
@@ -19,10 +19,11 @@ from lxml import html as lhtml
 
 from senate_forecast.data.results import last_name
 
-# Races the page did not settle when the results were taken, with the outcome assumed for scoring.
-ASSUMED = {
-    "AK": {"winner": "nr", "note": "Ranked-choice tabulation pending; a Democratic win (Peltola) is assumed"},
-}
+# Races the page does not settle yet, with the outcome assumed for scoring: {race_id: {"winner", "note"}}
+ASSUMED: dict[str, dict] = {}
+
+# the infobox's first row names the candidates; most races say "Nominee", some (Alaska's top-four) "Candidate"
+NAME_ROWS = ("Nominee", "Candidate")
 
 
 def _text(el) -> str:
@@ -48,16 +49,20 @@ def infobox(doc, section_id: str) -> dict | None:
     rows = {}
     for tr in boxes[0].xpath(".//tr"):
         cells = [_text(c) for c in tr.xpath("./th|./td")]
-        if cells and cells[0] in ("Nominee", "Party", "Popular vote", "Percentage") and cells[0] not in rows:
-            rows[cells[0]] = cells[1:]
+        if not cells:
+            continue
+        key = "Nominee" if cells[0] in NAME_ROWS else cells[0]
+        if key in ("Nominee", "Party", "Popular vote", "Percentage") and key not in rows:
+            rows[key] = cells[1:]
     if "Nominee" not in rows or "Popular vote" not in rows:
         return None
     n = len([x for x in rows["Nominee"] if x])
     return {k: v[:n] for k, v in rows.items()}
 
 
-def parse_wikipedia(page_html: str, races: pd.DataFrame, source: str) -> pd.DataFrame:
+def parse_wikipedia(page_html: str, races: pd.DataFrame, source: str, assumed: dict | None = None) -> pd.DataFrame:
     """One row per 2026 race: the model's two candidates' votes, the two-party margin and the winner."""
+    assumed = ASSUMED if assumed is None else assumed
     doc = lhtml.fromstring(page_html)
     out = []
     for r in races.itertuples():
@@ -78,8 +83,8 @@ def parse_wikipedia(page_html: str, races: pd.DataFrame, source: str) -> pd.Data
             row["margin_2p"] = round(100 * (vn - vr) / (vn + vr), 3)
             row["winner"] = "nr" if vn > vr else "r"
             row["status"] = "reported"
-        elif r.race_id in ASSUMED:
-            row.update(winner=ASSUMED[r.race_id]["winner"], status="assumed", note=ASSUMED[r.race_id]["note"])
+        elif r.race_id in assumed:
+            row.update(winner=assumed[r.race_id]["winner"], status="assumed", note=assumed[r.race_id]["note"])
         else:
             row.update(status="missing", note="no result on the page")
         out.append(row)

@@ -8,37 +8,37 @@ election 50,000 times with correlated errors, and is validated out of sample on 
 
 ## Results: how the forecast did
 
-*Updated 12 November 2026 with unofficial results from
-[Wikipedia](https://en.wikipedia.org/w/index.php?title=2026_United_States_Senate_elections&oldid=1385260610)
-(revision 1385260610). Alaska's ranked-choice count is still pending; a Democratic win is assumed.*
+*Final results, every race called and counted, from
+[Wikipedia](https://en.wikipedia.org/w/index.php?title=2026_United_States_Senate_elections&oldid=1389692490)
+(revision 1389692490, 5 December 2026).*
 
 **The big call was right, but the margins leaned one way.**
 - **Control:** Democrats and independents won control 56–44, the outcome the forecast gave 80%.
-- **Margins:** they beat their projected margin in 25 of 34 races, by +3.6 points on average.
-- **Seats:** that pushed the seat count into the forecast's upper tail. 56 or more seats had a 6.3%
-  chance. Without the Alaska assumption the count is 55, the top of the 80% range of 49–55.
+- **Margins:** they beat their projected margin in 26 of 35 races, by +3.8 points on average.
+- **Seats:** that pushed the seat count above the forecast's 80% range of 49–55. 56 or more seats had
+  a 6.3% chance.
 
 ![Forecast vs results: the results view of the map](docs/results.png)
 
 | | 2026 | Backtest, 14 years (mean) |
 |---|---|---|
 | Winners called | 31 of 35 (88.6%) | 93.9% |
-| Results inside their 80% range | 31 of 34 (91%) | 80.3% |
+| Results inside their 80% range | 32 of 35 (91%) | 80.3% |
 | Brier score (lower is better) | 0.084 (ratings consensus 0.078) | 0.041 |
 | Log loss (lower is better) | 0.318 (ratings consensus 0.257) | 0.129 |
-| Mean margin error | +3.6 points toward D/I | −1.2 |
+| Mean margin error | +3.8 points toward D/I | −1.2 |
 
 **Upsets:** the forecast expected 2.8 and there were 4.
 
 | State | Forecast | Chance it gave the winner | Result |
 |---|---|---|---|
-| Alaska | R +0.2 | 48% | Peltola wins (assumed) |
-| Kansas | R +2.6 | 26% | D +5.2 |
+| Alaska | R +0.2 | 48% | D +4.5 |
+| Kansas | R +2.6 | 26% | D +5.6 |
 | South Carolina | R +3.0 | 23% | D +4.6 |
-| Mississippi | R +22.4 | 0.5% | D +0.5 |
+| Mississippi | R +22.4 | 0.5% | D +0.8 |
 
 **What the results say about the model:**
-- **A shared miss, as the error model allows.** The average error of +3.6 points toward Democrats and
+- **A shared miss, as the error model allows.** The average error of +3.8 points toward Democrats and
   independents is about 1.5 times the model's national error scale (σ = 2.5). Because that error is
   shared by every race in each simulation, 56 seats was in the distribution at all (6.3%), not
   impossible.
@@ -49,17 +49,16 @@ election 50,000 times with correlated errors, and is validated out of sample on 
   alone is 48% of the year's log loss. Without it the model scores 0.172, against 0.182 for the ratings.
   Louisiana and Alabama were also fundamentals-only. In Louisiana too the stale poll was closer to the
   result; in Alabama it was not.
-- **The polls beat the blend this year.** In the 24 polled races the poll averages alone missed by
-  6.2 points (RMSE). The blend missed by 7.3, and fundamentals alone by 10.5: the fundamentals leaned
+- **The polls beat the blend this year.** In the 25 polled races the poll averages alone missed by
+  6.1 points (RMSE). The blend missed by 7.3, and fundamentals alone by 11.2: the fundamentals leaned
   further toward Republicans than the result, and the blend inherited part of that lean. One year is
   not a reason to reweight; the backtest chose the weights over 14 elections.
 - **Independents fell short.** Three of the four independent candidates did worse than projected
-  (Montana −7.0, Nebraska −5.4, South Dakota −4.1); Idaho did better (+7.8).
+  (Montana −6.8, Nebraska −4.8, South Dakota −4.1); Idaho did better (+7.9).
 
 **Next:**
 - add 2026 to the training data and re-run the backtest;
-- widen the race-level error in win probabilities where no polls are usable;
-- re-score when Alaska is final.
+- widen the race-level error in win probabilities where no polls are usable.
 
 **More:** the race-by-race table and every score are in
 [`reports/scorecard_2026.md`](reports/scorecard_2026.md). In the map, press **V** or open `?results`.
@@ -319,8 +318,8 @@ python -m http.server 8765 --directory gui      # then open http://localhost:876
 card), `?results` (opens the results view).
 
 **Results view.** It appears once `gui/data/results.json` exists; `scripts.results_2026` writes it.
-- **Map:** coloured by the actual two-party margin. A dashed outline marks a race whose favourite lost,
-  and cross-hatching marks an assumed result.
+- **Map:** coloured by the actual two-party margin. A dashed outline marks a race whose favourite lost.
+  Cross-hatching marks an assumed result, used only while a race is still being counted.
 - **Right panel:** forecast (○) against result (●) for every race within 10 points in either.
 - **Race card:** the result, the error, and where the result fell on the 80% range.
 - **Header:** the seat bar shows the actual split, and the histogram marks the actual seat count.
@@ -376,7 +375,7 @@ tests/                       unit tests for the model, simulator and exports
 
 **What is modelled loosely or not at all**
 - **Snapshot in time.** The forecast is frozen at 1 November 2026 and won't track later polls. The
-  results are unofficial as of 12 November 2026, and Alaska's outcome is an assumption.
+  results are the final counts as reported on Wikipedia on 5 December 2026.
 - **Ranked-choice counting** (Alaska, Maine) and **Georgia's runoff** are modelled on the two-party
   margin with simple rules, not with full vote-transfer models.
 - **Independents' caucus choice** is a 50/50 assumption.

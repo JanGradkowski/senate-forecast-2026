@@ -125,7 +125,7 @@ function setMode(m) {
   stage.classList.toggle("results-view", !!res);
   $("title").textContent = res ? "Forecast vs results" : "Senate forecast";
   $("subtitle").textContent = res
-    ? `Forecast ${data.senate.as_of} · results ${res.as_of}, unofficial`
+    ? `Forecast ${data.senate.as_of} · ${res.final ? "final results" : "results"} ${res.as_of}${res.final ? "" : ", provisional"}`
     : `Forecast from polls and fundamentals · updated ${data.senate.as_of}`;
   $("panel-title").firstChild.textContent = res ? "Forecast vs result " : "Closest races ";
   $("panel-title").querySelector(".panel-hint").textContent = res ? "○ forecast  ● result · ✗ upset" : "projected margin";

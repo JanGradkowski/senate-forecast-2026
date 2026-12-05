@@ -145,7 +145,7 @@ export function renderLegend(el, senate, results = null) {
     note.className = "disclaimer scoreline";
     note.textContent = `Scorecard · favourite won ${sc.calls} of ${sc.n} · ${sc.covered} of ${sc.n_reported} results inside the 80% range · ` +
       `average error ${Math.abs(sc.bias).toFixed(1)} pts toward ${sc.bias > 0 ? "D/I" : "R"} · Brier ${sc.brier.toFixed(3)} ` +
-      `(ratings ${sc.brier_consensus.toFixed(3)}). Results as of ${results.as_of}, unofficial (${results.source}).`;
+      `(ratings ${sc.brier_consensus.toFixed(3)}). ${results.final ? "Final results" : "Provisional results"} as of ${results.as_of} · source: ${results.source}.`;
   } else {
     note.textContent = `Margin = difference in two-party vote share, in percentage points. Model forecast as of ${senate.as_of}, not a betting price.`;
   }
