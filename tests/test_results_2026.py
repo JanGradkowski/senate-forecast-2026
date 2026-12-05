@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 from scripts.results_2026 import md_table
-from senate_forecast.data.results2026 import ASSUMED, parse_wikipedia
+from senate_forecast.data.results2026 import parse_wikipedia
 from senate_forecast.paths import EXTERNAL, REPORTS, ROOT
 
 PAGE = """<html><body>
@@ -20,7 +20,11 @@ PAGE = """<html><body>
 <tr><th>Party</th><td>Republican</td><td>Independent</td><td>Libertarian</td></tr>
 <tr><th>Popular vote</th><td>550,000</td><td>450,000</td><td>20,000</td></tr>
 <tr><th>Percentage</th><td>53.9%</td><td>44.1%</td><td>2.0%</td></tr></table>
-<h3 id="Alaska">Alaska</h3><p>Count pending.</p>
+<h3 id="Alaska">Alaska</h3>
+<table class="infobox ib-election"><tr><th>Candidate</th><td>Mary Peltola</td><td>Dan S. Sullivan</td></tr>
+<tr><th>Party</th><td>Democratic</td><td>Republican</td></tr>
+<tr><th>Popular vote</th><td>150,000</td><td>130,000</td></tr></table>
+<h3 id="Maine">Maine</h3><p>Count pending.</p>
 </body></html>"""
 
 
@@ -29,17 +33,21 @@ def test_parser_matches_candidates_and_computes_two_party_margins():
         {"race_id": "IA", "state": "Iowa", "special": False, "cand_nr": "Josh Turek", "nr_party": "D", "cand_r": "Ashley Hinson"},
         {"race_id": "NE", "state": "Nebraska", "special": False, "cand_nr": "Dan Osborn", "nr_party": "I", "cand_r": "Pete Ricketts"},
         {"race_id": "AK", "state": "Alaska", "special": False, "cand_nr": "Mary Peltola", "nr_party": "D", "cand_r": "Dan S. Sullivan"},
+        {"race_id": "ME", "state": "Maine", "special": False, "cand_nr": "Troy Jackson", "nr_party": "D", "cand_r": "Susan Collins"},
     ])
-    d = parse_wikipedia(PAGE, races, source="test").set_index("race_id")
+    assumed = {"ME": {"winner": "nr", "note": "count pending"}}
+    d = parse_wikipedia(PAGE, races, source="test", assumed=assumed).set_index("race_id")
     assert d.loc["IA", "margin_2p"] == pytest.approx(20.0)  # (600k - 400k) / 1m
     assert d.loc["IA", "winner"] == "nr"
     # columns follow the page, not the model: Osborn is second; the third candidate is left out
     assert d.loc["NE", "votes_nr"] == 450_000 and d.loc["NE", "votes_r"] == 550_000
     assert d.loc["NE", "margin_2p"] == pytest.approx(-10.0)
     assert d.loc["NE", "winner"] == "r"
-    # no infobox numbers: the documented assumption, with no margin
-    assert d.loc["AK", "status"] == "assumed" and d.loc["AK", "winner"] == ASSUMED["AK"]["winner"]
-    assert pd.isna(d.loc["AK", "margin_2p"])
+    # Alaska's top-four infobox labels the row "Candidate", not "Nominee"
+    assert d.loc["AK", "status"] == "reported" and d.loc["AK", "margin_2p"] == pytest.approx(100 * 20_000 / 280_000, abs=1e-3)
+    # no infobox numbers: the given assumption, with no margin
+    assert d.loc["ME", "status"] == "assumed" and d.loc["ME", "winner"] == "nr"
+    assert pd.isna(d.loc["ME", "margin_2p"])
 
 
 @pytest.fixture(scope="module")

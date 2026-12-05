@@ -1,6 +1,6 @@
 [project]
 name = "senate-forecast-2026"
-version = "0.1.0"
+version = "1.0.0"
 description = "2026 US Senate race forecaster (model 1) and prediction-market allocator (model 2)"
 readme = "README.md"
 requires-python = ">=3.12"

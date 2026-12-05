@@ -148,9 +148,11 @@ def report(d: pd.DataFrame, s: dict, years: pd.DataFrame, source: str) -> str:
     def f(x, nd=3):
         return f"{x:.{nd}f}"
     rank = lambda col, v, low=True: 1 + int((years[col] < v).sum() if low else (years[col] > v).sum())
+    final = (d["status"] == "reported").all()
+    status = "the final results, every race called and counted" if final else "provisional results (not every race is counted)"
     L = ["# 2026 forecast scorecard", "",
-         f"The forecast of {json.loads(SENATE.read_text())['as_of']} scored against the results. Results are "
-         f"unofficial: {source}. Margins are two-party, non-Republican minus Republican, in points.", ""]
+         f"The forecast of {json.loads(SENATE.read_text())['as_of']} scored against {status}. Source: {source}. "
+         "Margins are two-party, non-Republican minus Republican, in points.", ""]
     for _, r in d[d["status"] != "reported"].iterrows():
         L.append(f"- **{r['state']}:** {r['note']}. It counts in the win/loss scores and the seat total, "
                  "but has no margin.")
@@ -160,8 +162,9 @@ def report(d: pd.DataFrame, s: dict, years: pd.DataFrame, source: str) -> str:
           f"- **Seats:** {s['nr_seats']} Democratic + independent seats, against a forecast median of "
           f"{s['median_nr_seats']} and an 80% range of {s['range80'][0]}–{s['range80'][1]}. The forecast gave "
           f"{s['nr_seats']} or more seats a {s['p_seats_ge']:.1%} chance. The result sits at the "
-          f"{s['seats_pit']:.0%} point of the seat distribution. Without the Alaska assumption the count is "
-          f"{s['nr_seats_reported_only']}, the top of the 80% range.",
+          f"{s['seats_pit']:.0%} point of the seat distribution."
+          + (f" Without the assumed results the count is {s['nr_seats_reported_only']}."
+             if s["n_assumed"] else ""),
           f"- **Winners:** the favourite won {s['calls']} of {s['n']} races. The forecast expected "
           f"{s['upsets_expected']:.1f} upsets; {s['upsets_observed']} happened.",
           f"- **Margins:** Democrats and independents beat their projected margin in {s['toward_nr']} of "
@@ -265,6 +268,7 @@ def main() -> None:
         })
     out = {"as_of": pd.Timestamp(edited).strftime("%d %b %Y"), "source": f"Wikipedia, 2026 United States Senate elections (revision {rev})",
            "source_url": PAGE_URL.format(rev=rev),
+           "final": bool((d["status"] == "reported").all()),
            "notes": [f"{r['state']}: {r['note']}." for _, r in d[d["status"] == "assumed"].iterrows()],
            "seats": {"nr": s["nr_seats"], "r": s["r_seats"]},
            "score": {k: (round(v, 4) if isinstance(v, float) else v) for k, v in s.items()},
